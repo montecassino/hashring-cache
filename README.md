@@ -1,0 +1,1 @@
+basic distributed cache with consistent hashing WIP
