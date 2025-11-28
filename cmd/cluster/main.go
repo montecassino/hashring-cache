@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/hashring-cache/internal/hashring"
-	"github.com/hashring-cache/internal/server"
 )
 
 // i just need to check whether if we have an ideal uniform distribution among the nodes inside the cluster
@@ -25,13 +24,11 @@ func main(){
 	flag.Parse()
 
 	nodes := make([]string, nodeCount)
-	servers := make([]func(), nodeCount)
 
 	for x := 0; x < nodeCount; x++{
 		port := 7000 + x
 		addr := "localhost:" + strconv.Itoa(port)
 		nodes[x] = addr
-		servers[x] = server.SpinServer(addr)
 	}
 
 	time.Sleep(100 * time.Millisecond)
@@ -71,10 +68,5 @@ func main(){
 		fmt.Println("balanced within 10 percent - consistent hashing works")
 	} else {
 		fmt.Println("imbalanced detected")
-	}
-
-	// shutdown servers
-	for _, stop:= range servers {
-		stop()
 	}
 }
