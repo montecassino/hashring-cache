@@ -3,6 +3,10 @@ package server
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"sync"
+	"time"
+
 	"github.com/hashring-cache/internal/cache"
 )
 
@@ -13,6 +17,36 @@ type Server struct {
 func NewServer() *Server {
 	return &Server{
 		store: cache.NewCache(),
+	}
+}
+
+func SpinServer(addr string)  func() {
+	srv := NewServer()
+	httpSrv := &http.Server{
+		Addr: addr,
+		Handler: nil, 
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/set", srv.SetHandler)
+	mux.HandleFunc("/get", srv.GetHandler)
+
+	httpSrv.Handler = mux
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			_, _ = os.Stderr.Write([]byte("server error: " + err.Error() + "\n"))
+		}
+	}()
+
+	time.Sleep(50 * time.Millisecond) // let it start for a while
+
+	return func() {
+		_ = httpSrv.Close()
+		wg.Wait()
 	}
 }
 
